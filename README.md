@@ -27,6 +27,8 @@ Not yet: game integrations, cloud accounts and sync, native drivers for individu
 2. Close RGB Fusion, SignalRGB, iCUE and similar. Only one app can control a device at a time.
 3. Start Neonix. It asks for administrator rights, which are needed to read sensors and set fan speeds.
 
+Temperatures and fan control need the free **PawnIO** driver (https://pawnio.eu), installed once. Neonix no longer uses the old WinRing0 driver, which Windows Defender flags because any program on the PC can abuse it to take full control. For the same reason, prefer an OpenRGB build that uses PawnIO.
+
 The installer includes the OpenRGB driver layer where it could be bundled; Neonix starts it in the background for you, so you never need to open OpenRGB yourself. If your hardware is very new, drop a newer experimental OpenRGB build into the `OpenRGB` folder inside the install folder (or set its path in Settings).
 
 A portable zip (`Neonix-portable-win-x64.zip`) is also available.

@@ -39,7 +39,7 @@ namespace Neonix.Services
             }
             if (!Connected)
                 Status = FindOpenRgb() == null
-                    ? "RGB driver not found. Put OpenRGB in the 'OpenRGB' folder next to Neonix.exe, or set its path in Settings."
+                    ? "RGB driver not found. Put OpenRGB in the 'OpenRGB' folder next to Neonix.exe, or install it under Program Files and set its path in Settings."
                     : "Couldn't connect to the RGB driver. Close other RGB apps (RGB Fusion, SignalRGB) and press Rescan.";
         }
 
@@ -51,7 +51,33 @@ namespace Neonix.Services
                 Path.Combine(AppContext.BaseDirectory, "OpenRGB", "OpenRGB.exe"),
                 Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "OpenRGB", "OpenRGB.exe"),
             };
-            return candidates.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p));
+            return candidates.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p) && File.Exists(p) && IsProtectedLocation(p));
+        }
+
+        /// <summary>
+        /// Neonix runs as admin (and starts at logon with highest rights, no prompt), while its settings file
+        /// sits in %AppData% where any program can write. So it only ever starts an OpenRGB.exe from a folder
+        /// that needs admin rights to change (Program Files), or a program could point the setting at itself
+        /// and be launched as admin.
+        /// </summary>
+        public static bool IsProtectedLocation(string path)
+        {
+            try
+            {
+                var full = Path.GetFullPath(path);
+                if (!full.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return false;
+                var roots = new[]
+                {
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),
+                    Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+                }.Where(r => !string.IsNullOrEmpty(r)).Select(r => Path.TrimEndingDirectorySeparator(Path.GetFullPath(r)) + Path.DirectorySeparatorChar);
+                if (!roots.Any(r => full.StartsWith(r, StringComparison.OrdinalIgnoreCase))) return false;
+                // No symlinks or junctions along the way that could lead somewhere writable.
+                for (var dir = new DirectoryInfo(Path.GetDirectoryName(full)!); dir != null && dir.Parent != null; dir = dir.Parent)
+                    if (dir.Attributes.HasFlag(FileAttributes.ReparsePoint)) return false;
+                return !new FileInfo(full).Attributes.HasFlag(FileAttributes.ReparsePoint);
+            }
+            catch { return false; }
         }
 
         void TryStartServer()
@@ -64,7 +90,7 @@ namespace Neonix.Services
                 _server = Process.Start(new ProcessStartInfo
                 {
                     FileName = exe,
-                    Arguments = "--server --noautoconnect",
+                    Arguments = "--server --server-host 127.0.0.1 --noautoconnect", // never listen on the network
                     WorkingDirectory = Path.GetDirectoryName(exe)!,
                     UseShellExecute = false,
                     CreateNoWindow = true,
