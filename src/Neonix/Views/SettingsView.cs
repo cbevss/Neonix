@@ -37,7 +37,7 @@ namespace Neonix.Views
             drivers.Children.Add(Check("Start the RGB driver automatically", s.StartOpenRgbAutomatically, v => s.StartOpenRgbAutomatically = v));
             drivers.Children.Add(Ui.Row("OpenRGB.exe path", path, 140));
             drivers.Children.Add(Ui.Label(
-                "Leave the path empty to use an 'OpenRGB' folder next to Neonix.exe. Use a recent experimental OpenRGB build for newer controllers. " +
+                "Leave the path empty to use an 'OpenRGB' folder next to Neonix.exe. A custom path must be inside Program Files (Neonix runs as admin, so it won't start programs from folders anyone can change). Use a recent experimental OpenRGB build for newer controllers. " +
                 "Only one program can talk to a device at a time, so close RGB Fusion, SignalRGB and iCUE first.", 12, true));
 
             var about = Ui.Label(
